@@ -1,17 +1,17 @@
 #include "ui/MainWindow.hpp"
 #include "ui_MainWindow.h"
 
-#include <QCheckBox>
 #include <QClipboard>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
+#include <QHBoxLayout>
 #include <QHostInfo>
 #include <QHotkey>
 #include <QInputDialog>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QLabel>
+#include <QMenuBar>
 #include <QMessageBox>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -64,6 +64,28 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     status_speed = new QLabel(ui->statusbar);
     ui->statusbar->addPermanentWidget(status_speed);
     //
+    auto *toggleBar = new QWidget(ui->menubar);
+    auto *toggleLayout = new QHBoxLayout(toggleBar);
+    toggleLayout->setContentsMargins(0, 0, 8, 0);
+    toggleLayout->setSpacing(12);
+    checkBox_TUN = new QCheckBox("TUN", toggleBar);
+    checkBox_SystemProxy = new QCheckBox(tr("System Proxy"), toggleBar);
+    toggleLayout->addWidget(checkBox_TUN);
+    toggleLayout->addWidget(checkBox_SystemProxy);
+    ui->menubar->setNativeMenuBar(false);
+    ui->menubar->setCornerWidget(toggleBar, Qt::TopRightCorner);
+    //
+    auto *searchContainer = new QWidget(ui->tabWidget);
+    auto *searchLayout = new QHBoxLayout(searchContainer);
+    searchLayout->setContentsMargins(0, 0, 0, 0);
+    searchLayout->setSpacing(0);
+    search = new QLineEdit(searchContainer);
+    search->setClearButtonEnabled(true);
+    search->setFixedWidth(220);
+    searchLayout->addWidget(search);
+    ui->tabWidget->setCornerWidget(searchContainer, Qt::TopRightCorner);
+    search->setVisible(false);
+    //
     connect(ui->menu_start, &QAction::triggered, this, [this] { neko_start(); });
     connect(ui->menu_stop, &QAction::triggered, this, [this] { neko_stop(); });
     //
@@ -82,13 +104,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     RegisterHotkey(false);
     //
     restoreGeometry(QByteArray::fromBase64(NekoGui::dataStore->mw_geometry.toLatin1()));
-
-    // top bar
-    ui->toolButton_program->setMenu(ui->menu_program);
-    ui->toolButton_preferences->setMenu(ui->menu_preferences);
-    ui->toolButton_server->setMenu(ui->menu_server);
-    ui->toolButton_help->setMenu(ui->menu_help);
-    ui->menubar->setVisible(false);
 
     // Setup log UI
     ui->splitter->restoreState(QByteArray::fromBase64(NekoGui::dataStore->splitter_state.toLatin1()));
@@ -127,8 +142,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     };
 
     // search box
-    ui->search->setVisible(false);
-    connect(ui->search, &QLineEdit::textChanged, this, [this](const QString &text) {
+    connect(search, &QLineEdit::textChanged, this, [this](const QString &text) {
         for (int index = 0; index < ui->tabWidget->count(); ++index) {
             if (auto table = qobject_cast<ProfileTableView *>(ui->tabWidget->widget(index))) {
                 table->setFilterText(text);
@@ -144,8 +158,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
             ui->logSearchEdit->setFocus();
             ui->logSearchEdit->selectAll();
         } else {
-            ui->search->setVisible(true);
-            ui->search->setFocus();
+            search->setVisible(true);
+            search->setFocus();
+            search->selectAll();
         }
     });
     auto *shortcut_esc = new QShortcut(QKeySequence("Esc"), this);
@@ -155,9 +170,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
             ui->logSearchBar->setVisible(false);
             ui->masterLogBrowser->setFocus();
         }
-        if (ui->search->isVisible()) {
-            ui->search->clear();
-            ui->search->setVisible(false);
+        if (search->isVisible()) {
+            search->clear();
+            search->setVisible(false);
         }
         if (select_mode) {
             emit profile_selected(-1);
@@ -188,7 +203,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     connect(ui->menu_open_config_folder, &QAction::triggered, this, [this] { QDesktopServices::openUrl(QUrl::fromLocalFile(QDir::currentPath())); });
     connect(ui->actionRestart_Proxy, &QAction::triggered, this, [this] { if (NekoGui::dataStore->started_id >= 0) neko_start(NekoGui::dataStore->started_id); });
     connect(ui->actionRestart_Program, &QAction::triggered, this, [this] { MW_dialog_message("", "RestartProgram"); });
-    ui->menu_program_preference->addActions(ui->menu_preferences->actions());
     //
     connect(ui->menu_server, &QMenu::aboutToShow, this, [this] {
         auto group = NekoGui::profileManager->CurrentGroup();
@@ -248,8 +262,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
         }
     });
     //
-    connect(ui->checkBox_VPN, &QCheckBox::clicked, this, [this](bool checked) { neko_set_spmode_vpn(checked); });
-    connect(ui->checkBox_SystemProxy, &QCheckBox::clicked, this, [this](bool checked) { neko_set_spmode_system_proxy(checked); });
+    connect(checkBox_TUN, &QCheckBox::clicked, this, [this](bool checked) { neko_set_spmode_vpn(checked); });
+    connect(checkBox_SystemProxy, &QCheckBox::clicked, this, [this](bool checked) { neko_set_spmode_system_proxy(checked); });
     connect(ui->menu_program, &QMenu::aboutToShow, this, [this] {
         ui->menu_spmode_system_proxy->setChecked(NekoGui::dataStore->spmode_system_proxy);
         ui->menu_spmode_vpn->setChecked(NekoGui::dataStore->spmode_vpn);
@@ -732,8 +746,8 @@ void MainWindow::refresh_status() {
 
     status_dot->setText(running ? "🟢" : "🔴");
 
-    ui->checkBox_VPN->setChecked(NekoGui::dataStore->spmode_vpn);
-    ui->checkBox_SystemProxy->setChecked(NekoGui::dataStore->spmode_system_proxy);
+    checkBox_TUN->setChecked(NekoGui::dataStore->spmode_vpn);
+    checkBox_SystemProxy->setChecked(NekoGui::dataStore->spmode_system_proxy);
     QStringList tt;
     if (NekoGui::dataStore->is_admin) tt << "[Admin]";
     if (NekoGui::dataStore->spmode_vpn && NekoGui::dataStore->spmode_system_proxy) {
@@ -808,8 +822,8 @@ ProfileTableView *MainWindow::createProfileTable(int gid) {
         ui->menu_server->popup(table->viewport()->mapToGlobal(pos));
     });
 
-    if (!ui->search->text().isEmpty()) {
-        table->setFilterText(ui->search->text());
+    if (!search->text().isEmpty()) {
+        table->setFilterText(search->text());
     }
 
     return table;

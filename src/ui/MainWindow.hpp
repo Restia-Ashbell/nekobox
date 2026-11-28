@@ -1,7 +1,9 @@
 #pragma once
 
+#include <QCheckBox>
 #include <QFuture>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMainWindow>
 #include <QMutex>
 #include <QProcess>
@@ -130,6 +132,9 @@ private:
     QLabel *status_dot;
     QLabel *status_state;
     QLabel *status_speed;
+    QCheckBox *checkBox_TUN;
+    QCheckBox *checkBox_SystemProxy;
+    QLineEdit *search;
     QSystemTrayIcon *tray;
     //
     bool qvLogAutoScoll = true;

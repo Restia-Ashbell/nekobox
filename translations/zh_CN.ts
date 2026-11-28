@@ -1069,11 +1069,15 @@
     </message>
     <message>
         <source>Preferences</source>
-        <translation>首选项</translation>
+        <translation>选项</translation>
     </message>
     <message>
         <source>Server</source>
         <translation>服务器</translation>
+    </message>
+    <message>
+        <source>Profiles</source>
+        <translation>配置</translation>
     </message>
     <message>
         <source>Test Result</source>
