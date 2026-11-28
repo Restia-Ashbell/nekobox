@@ -31,7 +31,7 @@ public:
 
     void refresh_groups();
 
-    void refresh_status(const QString &traffic_update = "");
+    void refresh_status();
 
     void neko_start(int _id = -1);
 
@@ -127,8 +127,9 @@ private:
     void findLogMatch(bool forward);
 
     Ui::MainWindow *ui;
-    QLabel *status_running = nullptr;
-    QLabel *status_speed = nullptr;
+    QLabel *status_dot;
+    QLabel *status_state;
+    QLabel *status_speed;
     QSystemTrayIcon *tray;
     //
     bool qvLogAutoScoll = true;

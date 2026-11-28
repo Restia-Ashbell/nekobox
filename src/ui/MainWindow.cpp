@@ -56,10 +56,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     // Setup misc UI
     ui->setupUi(this);
     //
-    status_running = new QLabel(ui->statusbar);
-    status_running->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    status_dot = new QLabel(ui->statusbar);
+    ui->statusbar->addWidget(status_dot);
+    status_state = new QLabel(ui->statusbar);
+    status_state->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    ui->statusbar->addWidget(status_state, 1);
     status_speed = new QLabel(ui->statusbar);
-    ui->statusbar->addWidget(status_running, 1);
     ui->statusbar->addPermanentWidget(status_speed);
     //
     connect(ui->menu_start, &QAction::triggered, this, [this] { neko_start(); });
@@ -75,7 +77,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
         }
         NekoGui::profileManager->SaveManager();
     });
-    status_running->installEventFilter(this);
+    status_state->installEventFilter(this);
     //
     RegisterHotkey(false);
     //
@@ -278,7 +280,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     BoxMain([](const char *log) { MW_show_log(log); });
 
     NekoGui_traffic::trafficLooper = new NekoGui_traffic::TrafficLooper(this);
-    connect(NekoGui_traffic::trafficLooper, &NekoGui_traffic::TrafficLooper::speedUpdated, this, &MainWindow::refresh_status);
+    connect(NekoGui_traffic::trafficLooper, &NekoGui_traffic::TrafficLooper::speedUpdated, status_speed, &QLabel::setText);
     connect(NekoGui_traffic::trafficLooper, &NekoGui_traffic::TrafficLooper::profileUpdated, this, &MainWindow::refresh_proxy);
 
     // Remember
@@ -705,14 +707,10 @@ void MainWindow::test_running_profile() {
     });
 }
 
-void MainWindow::refresh_status(const QString &traffic_update) {
-    if (!NekoGui::dataStore->traffic_show_speed) {
-        status_speed->clear();
-    } else if (!running) {
-        status_speed->setText(QObject::tr("Proxy: %1 | Direct: %2").arg("", ""));
-    } else if (!traffic_update.isEmpty()) {
-        status_speed->setText(traffic_update);
-        return;
+void MainWindow::refresh_status() {
+    status_speed->setVisible(NekoGui::dataStore->traffic_show_speed);
+    if (!running) {
+        status_speed->setText(NekoGui_traffic::TrafficLooper::formatSpeed(0, 0, 0, 0));
     }
 
     // From UI
@@ -721,15 +719,21 @@ void MainWindow::refresh_status(const QString &traffic_update) {
         if (auto group = NekoGui::profileManager->GetGroup(running->gid)) group_name = group->name;
     }
 
-    status_running->setText(running ? QString("● %1 @ %2").arg(running->bean->DisplayTypeAndName(), group_name) : QString("○ %1").arg(tr("Not Running")));
+    if (select_mode) {
+        status_state->setText(tr("Select") + " *");
+        status_state->setToolTip(tr("Select mode, double-click or press Enter to select a profile, press ESC to exit."));
+    } else if (running) {
+        status_state->setText(QString("%1 @ %2").arg(running->bean->DisplayTypeAndName(), group_name));
+        status_state->setToolTip(tr("Click to test latency"));
+    } else {
+        status_state->setText(tr("Not Running"));
+        status_state->setToolTip({});
+    }
+
+    status_dot->setText(running ? "🟢" : "🔴");
+
     ui->checkBox_VPN->setChecked(NekoGui::dataStore->spmode_vpn);
     ui->checkBox_SystemProxy->setChecked(NekoGui::dataStore->spmode_system_proxy);
-    if (select_mode) {
-        status_running->setText(tr("Select") + " *");
-        status_running->setToolTip(tr("Select mode, double-click or press Enter to select a profile, press ESC to exit."));
-    } else {
-        status_running->setToolTip({});
-    }
     QStringList tt;
     if (NekoGui::dataStore->is_admin) tt << "[Admin]";
     if (NekoGui::dataStore->spmode_vpn && NekoGui::dataStore->spmode_system_proxy) {
@@ -1297,11 +1301,13 @@ void MainWindow::onTabBarContextMenuRequested(const QPoint &pos) {
 // eventFilter
 
 bool MainWindow::eventFilter(QObject *obj, QEvent *event) {
-    if (event->type() == QEvent::MouseButtonPress) {
-        auto mouseEvent = dynamic_cast<QMouseEvent *>(event);
-        if (obj == status_running && mouseEvent->button() == Qt::LeftButton && NekoGui::dataStore->started_id >= 0) {
-            test_running_profile();
-            return true;
+    if (obj == status_state) {
+        if (event->type() == QEvent::MouseButtonPress) {
+            auto mouseEvent = static_cast<QMouseEvent *>(event);
+            if (mouseEvent->button() == Qt::LeftButton && NekoGui::dataStore->started_id >= 0) {
+                test_running_profile();
+                return true;
+            }
         }
     }
     return QMainWindow::eventFilter(obj, event);

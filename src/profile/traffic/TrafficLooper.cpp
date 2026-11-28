@@ -8,8 +8,10 @@ namespace NekoGui_traffic {
 
     TrafficLooper *trafficLooper = nullptr;
 
-    static QString formatSpeed(qint64 up, qint64 down) {
-        return WrapLtr(QString("%1↑ %2↓").arg(ReadableSize(up), ReadableSize(down)));
+    QString TrafficLooper::formatSpeed(qint64 proxyUp, qint64 proxyDown, qint64 directUp, qint64 directDown) {
+        return QString("🚀 ↑ %1/s ↓ %2/s  🎯 ↑ %3/s ↓ %4/s")
+            .arg(ReadableSize(proxyUp), ReadableSize(proxyDown),
+                 ReadableSize(directUp), ReadableSize(directDown));
     }
 
     TrafficLooper::TrafficLooper(QObject *parent) : QObject(parent) {
@@ -91,7 +93,7 @@ namespace NekoGui_traffic {
         directUp = directDelta.first;
         directDown = directDelta.second;
 
-        return QObject::tr("Proxy: %1 | Direct: %2").arg(formatSpeed(proxyUp, proxyDown), formatSpeed(directUp, directDown));
+        return formatSpeed(proxyUp, proxyDown, directUp, directDown);
     }
 
     void TrafficLooper::saveAll() {

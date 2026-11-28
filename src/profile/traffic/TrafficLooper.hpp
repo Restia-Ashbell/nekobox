@@ -15,6 +15,8 @@ namespace NekoGui_traffic {
     public:
         explicit TrafficLooper(QObject *parent = nullptr);
 
+        static QString formatSpeed(qint64 proxyUp, qint64 proxyDown, qint64 directUp, qint64 directDown);
+
         void start(const QList<QPair<QString, std::shared_ptr<NekoGui::ProxyEntity>>> &items);
         void stop();
         void saveAll();

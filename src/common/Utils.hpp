@@ -219,7 +219,7 @@ inline QString ReadableSize(qint64 bytes) {
         s /= 1024.0;
         ++i;
     }
-    return QString("%1 %2").arg(s, 0, 'f', 2).arg(units[i]);
+    return QString("%1 %2").arg(s, 0, 'f', i == 0 ? 0 : 1).arg(units[i]);
 }
 
 inline QString UserAgent() {
