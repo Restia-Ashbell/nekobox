@@ -1159,7 +1159,7 @@ void MainWindow::on_menu_resolve_domain_triggered() {
                 if (NekoGui::profileManager->GetProfile(profile->id) != profile) return;
 
                 // keep the domain for tls/ws before replacing the address
-                if (auto *stream = profile->bean->_get<NekoGui_fmt::V2rayStreamSettings>("stream")) {
+                if (auto *stream = profile->bean->property("stream").value<NekoGui_fmt::V2rayStreamSettings *>()) {
                     if (stream->security == "tls" && stream->sni.isEmpty()) stream->sni = domain;
                     if (stream->network == "ws" && stream->host.isEmpty()) stream->host = domain;
                 }

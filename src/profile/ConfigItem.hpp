@@ -1,15 +1,11 @@
 #pragma once
 
-#include <QObject>
-#include <QJsonArray>
 #include <QJsonObject>
-#include <QMetaProperty>
-#include <QVariant>
+#include <QObject>
 
 #include "common/Utils.hpp"
 
 namespace NekoGui_ConfigItem {
-    // 可格式化对象
     // 子类通过 Q_PROPERTY(<Type> <jsonKey> MEMBER <member>|<READ> ...) 声明可序列化字段
     // JsonStore 通过 QMetaObject 反射遍历属性完成 (反) 序列化,支持嵌套 JsonStore 递归
     class JsonStore : public QObject {
@@ -22,19 +18,9 @@ namespace NekoGui_ConfigItem {
 
         explicit JsonStore(QObject *parent = nullptr) : QObject(parent) {}
 
-        // 按 JSON key 取嵌套子对象(反射查找属性并向下转型)
-        template<typename T>
-        T *_get(const QString &name) const {
-            auto v = property(name.toUtf8().constData());
-            if (auto *obj = v.value<QObject *>()) {
-                return qobject_cast<T *>(obj);
-            }
-            return nullptr;
-        }
-
         QJsonObject ToJson();
 
-        void FromJson(const QJsonObject &object);
+        void FromJson(const QJsonObject &json);
 
         bool Save();
 

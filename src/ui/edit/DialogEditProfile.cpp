@@ -186,7 +186,7 @@ void DialogEditProfile::typeSelected() {
     ui->port_l->setVisible(showAddressPort);
 
     // 右边 stream
-    if (auto stream = ent->bean->_get<NekoGui_fmt::V2rayStreamSettings>("stream")) {
+    if (auto stream = ent->bean->property("stream").value<NekoGui_fmt::V2rayStreamSettings *>()) {
         ui->network->setCurrentText(stream->network);
         ui->security->setCurrentText(stream->security);
         ui->packet_encoding->setCurrentText(stream->packet_encoding);
@@ -211,7 +211,7 @@ void DialogEditProfile::typeSelected() {
         ui->security_box->setVisible(false);
     }
 
-    if (auto multiplex = ent->bean->_get<NekoGui_fmt::MultiplexSettings>("multiplex")) {
+    if (auto multiplex = ent->bean->property("multiplex").value<NekoGui_fmt::MultiplexSettings *>()) {
         ui->multiplex->setCurrentIndex(multiplex->enabled ? 1 : 0);
         ui->multiplex_padding->setChecked(multiplex->padding);
         ui->multiplex_protocol->setCurrentText(multiplex->protocol);
@@ -299,7 +299,7 @@ bool DialogEditProfile::onEnd() {
     ent->bean->serverPort = ui->port->text().toInt();
 
     // 右边 stream
-    if (auto stream = ent->bean->_get<NekoGui_fmt::V2rayStreamSettings>("stream")) {
+    if (auto stream = ent->bean->property("stream").value<NekoGui_fmt::V2rayStreamSettings *>()) {
         stream->network = ui->network->currentText();
         stream->security = ui->security->currentText();
         stream->packet_encoding = ui->packet_encoding->currentText();
@@ -321,7 +321,7 @@ bool DialogEditProfile::onEnd() {
         stream->ech = CACHE.ech.trimmed();
     }
 
-    if (auto multiplex = ent->bean->_get<NekoGui_fmt::MultiplexSettings>("multiplex")) {
+    if (auto multiplex = ent->bean->property("multiplex").value<NekoGui_fmt::MultiplexSettings *>()) {
         multiplex->enabled = ui->multiplex->currentIndex() == 1;
         multiplex->padding = ui->multiplex_padding->isChecked();
         multiplex->protocol = ui->multiplex_protocol->currentText();

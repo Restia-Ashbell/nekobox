@@ -1,118 +1,108 @@
 #include "profile/ConfigItem.hpp"
 
 #include <QMessageBox>
+#include <QMetaProperty>
 #include <QSaveFile>
 
 namespace NekoGui_ConfigItem {
 
     QJsonObject JsonStore::ToJson() {
-        QJsonObject object;
-        const auto *metaobject = metaObject();
-        for (int i = 0; i < metaobject->propertyCount(); ++i) {
-            const auto property = metaobject->property(i);
-            // 跳过 QObject 自带的 objectName 等内置属性
+        QJsonObject json;
+        const auto *mo = metaObject();
+        for (int i = 0; i < mo->propertyCount(); ++i) {
+            const auto property = mo->property(i);
             if (property.enclosingMetaObject() == &QObject::staticMetaObject) continue;
-            const auto name = QString::fromLatin1(property.name());
-            const auto variant = property.read(this);
-            const int typeId = variant.typeId();
 
-            // 空字符串不写
-            if (typeId == QMetaType::QString && variant.toString().isEmpty()) continue;
+            const auto value = property.read(this);
+            const auto type = property.metaType();
+            const QLatin1StringView key(property.name());
 
-            // 嵌套 JsonStore 递归
-            if (property.metaType().metaObject() && property.metaType().metaObject()->inherits(&JsonStore::staticMetaObject)) {
-                if (auto *obj = variant.value<QObject *>()) {
-                    if (auto *store = qobject_cast<JsonStore *>(obj)) {
-                        object.insert(name, store->ToJson());
-                    }
-                }
+            if (type == QMetaType::fromType<QString>() && value.toString().isEmpty()) continue;
+
+            // QJsonValue::fromVariant() does not support QList<int>.
+            if (type == QMetaType::fromType<QList<int>>()) {
+                json.insert(key, QList2QJsonArray(value.value<QList<int>>()));
                 continue;
             }
 
-            // QList<int>:QJsonValue::fromVariant 不支持
-            if (typeId == qMetaTypeId<QList<int>>()) {
-                object.insert(name, QList2QJsonArray<int>(variant.value<QList<int>>()));
+            if (auto *store = value.value<JsonStore *>()) {
+                json.insert(key, store->ToJson());
                 continue;
             }
 
-            const auto json = QJsonValue::fromVariant(variant);
-            if (!json.isUndefined()) object.insert(name, json);
+            json.insert(key, QJsonValue::fromVariant(value));
         }
-        return object;
+        return json;
     }
 
-    void JsonStore::FromJson(const QJsonObject &object) {
-        const auto *metaobject = metaObject();
-        for (int i = 0; i < metaobject->propertyCount(); ++i) {
-            const auto property = metaobject->property(i);
-            // 跳过 QObject 自带的属性
+    void JsonStore::FromJson(const QJsonObject &json) {
+        const auto *mo = metaObject();
+        for (int i = 0; i < mo->propertyCount(); ++i) {
+            const auto property = mo->property(i);
             if (property.enclosingMetaObject() == &QObject::staticMetaObject) continue;
-            const auto name = QString::fromLatin1(property.name());
-            if (!object.contains(name)) continue;
-            const auto &json = object.value(name);
-            const int typeId = property.metaType().id();
 
-            // 嵌套 JsonStore 递归
-            if (property.metaType().metaObject() && property.metaType().metaObject()->inherits(&JsonStore::staticMetaObject)) {
-                if (json.isObject()) {
-                    if (auto *obj = property.read(this).value<QObject *>()) {
-                        if (auto *store = qobject_cast<JsonStore *>(obj)) {
-                            store->FromJson(json.toObject());
-                        }
-                    }
+            const auto it = json.constFind(QLatin1StringView(property.name()));
+            if (it == json.constEnd()) continue;
+
+            const QJsonValue value = *it;
+            const auto type = property.metaType();
+
+            // QVariantList cannot be converted to QList<int>.
+            if (type == QMetaType::fromType<QList<int>>()) {
+                if (value.isArray()) {
+                    property.write(this, QVariant::fromValue(QJsonArray2QList<int>(value.toArray())));
                 }
                 continue;
             }
 
-            // QList<int>
-            if (typeId == qMetaTypeId<QList<int>>() && json.isArray()) {
-                property.write(this, QVariant::fromValue(QJsonArray2QList<int>(json.toArray())));
+            if (auto *store = property.read(this).value<JsonStore *>()) {
+                if (value.isObject()) {
+                    store->FromJson(value.toObject());
+                }
                 continue;
             }
 
-            property.write(this, json.toVariant());
+            property.write(this, value.toVariant());
         }
     }
 
     bool JsonStore::Save() {
         if (save_control_no_save) return false;
 
-        auto save_content = QJsonDocument(ToJson()).toJson();
-        auto new_hash = qHash(save_content);
-        bool changed = last_save_hash != new_hash;
-        if (!changed && !fn.isEmpty() && QFile::exists(fn)) {
+        const auto content = QJsonDocument(ToJson()).toJson();
+        const auto hash = qHash(content);
+        const bool changed = last_save_hash != hash;
+        if (!changed && QFile::exists(fn)) {
             return false;
         }
 
         QSaveFile file(fn);
-        if (!file.open(QIODevice::WriteOnly) || file.write(save_content) != save_content.size() || !file.commit()) {
+        if (!file.open(QIODevice::WriteOnly) || file.write(content) != content.size() || !file.commit()) {
             QMessageBox::warning(nullptr, tr("Error"), tr("Failed to write config file %1:\n%2").arg(fn, file.errorString()));
             return false;
         }
-        last_save_hash = new_hash;
+        last_save_hash = hash;
 
         return changed;
     }
 
     bool JsonStore::Load() {
         QFile file(fn);
-        if (!file.exists() && !load_control_must) {
+        if (!file.open(QIODevice::ReadOnly)) {
+            if (load_control_must || file.exists()) {
+                QMessageBox::warning(nullptr, tr("Error"), tr("Failed to open config file %1:\n%2").arg(fn, file.errorString()));
+            }
             return false;
         }
 
-        bool ok = file.open(QIODevice::ReadOnly);
-        if (!ok) {
-            QMessageBox::warning(nullptr, tr("Error"), tr("Failed to open config file %1:\n%2").arg(fn, file.errorString()));
-        } else {
-            auto data = file.readAll();
-            last_save_hash = qHash(data);
-            auto doc = QJsonDocument::fromJson(data);
-            if (!doc.isNull() && doc.isObject()) {
-                FromJson(doc.object());
-            }
+        const auto data = file.readAll();
+        last_save_hash = qHash(data);
+        const auto doc = QJsonDocument::fromJson(data);
+        if (doc.isObject()) {
+            FromJson(doc.object());
         }
 
-        return ok;
+        return true;
     }
 
 } // namespace NekoGui_ConfigItem

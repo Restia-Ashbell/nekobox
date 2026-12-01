@@ -96,7 +96,7 @@ namespace NekoGui_sub {
 
     void SubscriptionParser::fixEnt(const std::shared_ptr<NekoGui::ProxyEntity> &ent) {
         if (ent == nullptr) return;
-        auto stream = ent->bean->_get<NekoGui_fmt::V2rayStreamSettings>("stream");
+        auto stream = ent->bean->property("stream").value<NekoGui_fmt::V2rayStreamSettings *>();
         if (stream == nullptr) return;
         // 1. "security"
         if (stream->security == "none" || stream->security == "0" || stream->security == "false") {
