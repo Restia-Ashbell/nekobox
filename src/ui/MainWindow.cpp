@@ -22,6 +22,7 @@
 #include <QStyleHints>
 #include <QThreadPool>
 #include <QTimer>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <QtConcurrent>
 
@@ -31,6 +32,7 @@
 #include "profile/ConfigBuilder.hpp"
 #include "profile/DataStore.hpp"
 #include "profile/ProfileFilter.hpp"
+#include "profile/ProfileManager.hpp"
 #include "profile/traffic/TrafficLooper.hpp"
 #include "subscription/SubscriptionService.hpp"
 #include "system/AdminHelper.hpp"
@@ -307,18 +309,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
 
     NekoGui_sub::subService->startAutoUpdate();
 
-    connect(NekoGui_sub::subService, &NekoGui_sub::SubscriptionService::importUrlDetected, this, [this](const QString &url) {
-        auto items = QStringList{
-            tr("As Subscription (create new group)"),
-            tr("As link"),
-        };
-        bool ok;
-        auto a = QInputDialog::getItem(this,
-                                       tr("url detected"),
-                                       tr("%1\nHow to update?").arg(url),
-                                       items, 0, false, &ok);
-        if (ok) NekoGui_sub::subService->resolveImport(url, items.indexOf(a) == 0);
-    });
     connect(NekoGui_sub::subService, &NekoGui_sub::SubscriptionService::updateFinished, this, [this](int gid, const NekoGui_sub::UpdateReport &) {
         if (gid < 0) {
             refresh_group();
@@ -337,15 +327,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     if (!NekoGui::dataStore->flag_tray) show();
 }
 
-void MainWindow::closeEvent(QCloseEvent *event) {
-    if (tray->isVisible()) {
-        hide();          // 隐藏窗口
-        event->ignore(); // 忽略事件
-    }
-}
-
 MainWindow::~MainWindow() {
     delete ui;
+}
+
+MainWindow *MainWindow::instance() {
+    return (MainWindow *) mainwindow;
 }
 
 // callback
@@ -887,8 +874,38 @@ void MainWindow::on_menu_add_from_input_triggered() {
     connect(dialog, &QDialog::finished, dialog, &QDialog::deleteLater);
 }
 
+void MainWindow::importFromText(const QString &raw) {
+    const auto text = raw.trimmed();
+    if (text.isEmpty()) return;
+
+    const QUrl url(text);
+    const auto scheme = url.scheme();
+    if (url.isValid() && (scheme == "http" || scheme == "https") && url.userInfo().isEmpty()) {
+        auto items = QStringList{
+            tr("As Subscription (create new group)"),
+            tr("As link"),
+        };
+        bool ok;
+        const auto choice = QInputDialog::getItem(this,
+                                                  tr("url detected"),
+                                                  tr("%1\nHow to update?").arg(text),
+                                                  items, 0, false, &ok);
+        if (!ok) return;
+
+        if (choice == items.first()) {
+            auto group = NekoGui::ProfileManager::NewGroup();
+            group->url = text;
+            NekoGui::profileManager->AddGroup(group);
+            NekoGui_sub::subService->updateGroup(group->id);
+            return;
+        }
+    }
+
+    NekoGui_sub::subService->applyImport(text);
+}
+
 void MainWindow::on_menu_add_from_clipboard_triggered() {
-    NekoGui_sub::subService->importText(QApplication::clipboard()->text());
+    importFromText(QApplication::clipboard()->text());
 }
 
 void MainWindow::on_menu_clone_triggered() {
@@ -903,7 +920,7 @@ void MainWindow::on_menu_clone_triggered() {
         sls << ent->bean->ToNekorayShareLink(ent->type);
     }
 
-    NekoGui_sub::subService->importText(sls.join("\n"));
+    NekoGui_sub::subService->applyImport(sls.join("\n"));
 }
 
 void MainWindow::on_menu_move_triggered() {
@@ -1082,10 +1099,11 @@ void MainWindow::on_menu_scan_qr_triggered() {
     auto result = ZXingQt::ReadBarcode(qpx.toImage(), hints).text();
     if (result.isEmpty()) {
         QMessageBox::warning(this, software_name, tr("QR Code not found"));
-    } else {
-        show_log_impl("QR Code Result:\n" + result);
-        NekoGui_sub::subService->importText(result);
+        return;
     }
+
+    show_log_impl("QR Code Result:\n" + result);
+    importFromText(result);
 }
 
 void MainWindow::on_menu_clear_test_result_triggered() {
@@ -1312,21 +1330,6 @@ void MainWindow::onTabBarContextMenuRequested(const QPoint &pos) {
     menu.exec(ui->tabWidget->tabBar()->mapToGlobal(pos));
 }
 
-// eventFilter
-
-bool MainWindow::eventFilter(QObject *obj, QEvent *event) {
-    if (obj == status_state) {
-        if (event->type() == QEvent::MouseButtonPress) {
-            auto mouseEvent = static_cast<QMouseEvent *>(event);
-            if (mouseEvent->button() == Qt::LeftButton && NekoGui::dataStore->started_id >= 0) {
-                test_running_profile();
-                return true;
-            }
-        }
-    }
-    return QMainWindow::eventFilter(obj, event);
-}
-
 // profile selector
 
 void MainWindow::start_select_mode(QObject *context, const std::function<void(int)> &callback) {
@@ -1448,6 +1451,22 @@ void MainWindow::applyDataStoreSettings() {
     ui->masterLogBrowser->document()->setMaximumBlockCount(NekoGui::dataStore->max_log_line);
 }
 
-MainWindow *MainWindow::instance() {
-    return (MainWindow *) mainwindow;
+void MainWindow::closeEvent(QCloseEvent *event) {
+    if (tray->isVisible()) {
+        hide();          // 隐藏窗口
+        event->ignore(); // 忽略事件
+    }
+}
+
+bool MainWindow::eventFilter(QObject *obj, QEvent *event) {
+    if (obj == status_state) {
+        if (event->type() == QEvent::MouseButtonPress) {
+            auto mouseEvent = static_cast<QMouseEvent *>(event);
+            if (mouseEvent->button() == Qt::LeftButton && NekoGui::dataStore->started_id >= 0) {
+                test_running_profile();
+                return true;
+            }
+        }
+    }
+    return QMainWindow::eventFilter(obj, event);
 }

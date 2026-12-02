@@ -27,6 +27,8 @@ public:
 
     ~MainWindow() override;
 
+    static MainWindow *instance();
+
     void refresh_proxy(int id);
 
     void refresh_group(int gid = -1);
@@ -53,8 +55,6 @@ public:
 
     void RegisterHotkey(bool unregister);
 
-    static MainWindow *instance();
-
 signals:
 
     void profile_selected(int id);
@@ -68,8 +68,6 @@ public slots:
     void on_menu_exit_triggered();
 
 private slots:
-
-    void on_masterLogBrowser_customContextMenuRequested(const QPoint &pos);
 
     void on_menu_manage_groups_triggered();
 
@@ -119,14 +117,49 @@ private slots:
 
     void on_menu_resolve_domain_triggered();
 
+    void on_masterLogBrowser_customContextMenuRequested(const QPoint &pos);
+
     void on_tabWidget_currentChanged(int index);
 
     void onTabBarContextMenuRequested(const QPoint &pos);
 
 private:
+    enum TestMode {
+        TcpPing,
+        HttpLatency,
+        DnsLatency,
+        DownloadSpeed,
+        IpLookup
+    };
+
     void refreshLogSearchSelection(bool moveCursor);
 
     void findLogMatch(bool forward);
+
+    void importFromText(const QString &raw);
+
+    QList<std::shared_ptr<NekoGui::ProxyEntity>> get_now_selected_list();
+
+    void dialog_message_impl(const QString &sender, const QString &info);
+
+    void applyDataStoreSettings();
+
+    QIcon getIcon(bool isTray = false);
+
+    ProfileTableView *findTableView(int gid) const;
+
+    ProfileTableView *createProfileTable(int gid);
+
+    template<typename DialogType, typename... Args>
+    void openDialog(Args &&...args);
+
+    void display_qr_link(bool nkrFormat = false);
+
+    void test_selected_profiles(TestMode mode, const QString &target, int timeout);
+
+    void test_running_profile();
+
+    void CheckUpdate();
 
     Ui::MainWindow *ui;
     QLabel *status_dot;
@@ -148,41 +181,11 @@ private:
     QMutex mu_state;
     int exit_reason = 0;
     //
-    enum TestMode {
-        TcpPing,
-        HttpLatency,
-        DnsLatency,
-        DownloadSpeed,
-        IpLookup
-    };
     QList<std::shared_ptr<NekoGui::ProxyEntity>> testProfiles;
     QFuture<void> testFuture;
 
-    QList<std::shared_ptr<NekoGui::ProxyEntity>> get_now_selected_list();
-
-    void dialog_message_impl(const QString &sender, const QString &info);
-
-    void applyDataStoreSettings();
-
-    QIcon getIcon(bool isTray = false);
-
-    ProfileTableView *findTableView(int gid) const;
-
-    ProfileTableView *createProfileTable(int gid);
-
+protected:
     void closeEvent(QCloseEvent *event) override;
 
-    template<typename DialogType, typename... Args>
-    void openDialog(Args &&...args);
-
-    void display_qr_link(bool nkrFormat = false);
-
-    void test_selected_profiles(TestMode mode, const QString &target, int timeout);
-
-    void test_running_profile();
-
-    void CheckUpdate();
-
-protected:
     bool eventFilter(QObject *obj, QEvent *event) override;
 };

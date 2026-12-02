@@ -21,12 +21,12 @@ namespace NekoGui_sub {
         return m_inflight.contains(gid);
     }
 
-    void SubscriptionService::startUpdate(int gid, const std::shared_ptr<NekoGui::Group> &group) {
-        m_inflight.insert(gid);
-        emit updateStarted(gid);
+    void SubscriptionService::startUpdate(const std::shared_ptr<NekoGui::Group> &group) {
+        m_inflight.insert(group->id);
+        emit updateStarted(group->id);
         MW_show_log(">>>>>>>> " + QObject::tr("Requesting subscription: %1")
                                       .arg(group->name.isEmpty() ? group->url : group->name));
-        sendUpdateRequest(gid);
+        sendUpdateRequest(group);
     }
 
     void SubscriptionService::updateGroup(int gid) {
@@ -37,24 +37,16 @@ namespace NekoGui_sub {
             return;
         }
 
-        startUpdate(gid, group);
+        startUpdate(group);
     }
 
     void SubscriptionService::updateAll() {
-        int eligible = 0;
-        int started = 0;
         for (auto gid: NekoGui::profileManager->groupsTabOrder) {
             auto g = NekoGui::profileManager->GetGroup(gid);
             if (g == nullptr || g->url.isEmpty()) continue;
-            eligible++;
             if (isUpdating(gid)) continue;
 
-            startUpdate(gid, g);
-            started++;
-        }
-        if (started == 0) {
-            // 有符合条件的组但全部已在更新中：无需额外处理
-            if (eligible > 0) MW_show_log(QObject::tr("The last subscription update has not exited."));
+            startUpdate(g);
         }
     }
 
@@ -73,49 +65,11 @@ namespace NekoGui_sub {
 
             if (g->sub_last_update != 0 && now - g->sub_last_update < g->auto_update_interval * 3600) continue;
 
-            startUpdate(gid, g);
+            startUpdate(g);
         }
     }
 
-    void SubscriptionService::importText(const QString &raw) {
-        auto content = raw.trimmed();
-        if (content.isEmpty()) return;
-
-        QUrl url(content);
-        const auto scheme = url.scheme();
-        if (url.isValid() && (scheme == "http" || scheme == "https") && url.userInfo().isEmpty()) {
-            emit importUrlDetected(content);
-            return;
-        }
-
-        // 纯导入：无网络请求，直接在主线程解析并应用
-        applyImport(content);
-    }
-
-    void SubscriptionService::resolveImport(const QString &text, bool asSubscription) {
-        auto content = text.trimmed();
-        if (content.isEmpty()) return;
-
-        if (!asSubscription) {
-            // 作为链接：纯导入文本
-            applyImport(content);
-            return;
-        }
-
-        // 作为订阅：新建一个分组，用粘贴的 URL 发起请求
-        auto group = NekoGui::ProfileManager::NewGroup();
-        group->url = content;
-        NekoGui::profileManager->AddGroup(group);
-        updateGroup(group->id);
-    }
-
-    void SubscriptionService::sendUpdateRequest(int gid) {
-        auto group = NekoGui::profileManager->GetGroup(gid);
-        if (group == nullptr) {
-            finish(gid, {TaskStatus::Skipped, 0, 0, 0, QObject::tr("Group was already removed.")});
-            return;
-        }
-
+    void SubscriptionService::sendUpdateRequest(const std::shared_ptr<NekoGui::Group> &group) {
         QNetworkRequest request(QUrl(group->url));
         request.setTransferTimeout(10000);
         request.setHeader(QNetworkRequest::UserAgentHeader, NekoGui::dataStore->user_agent.isEmpty() ? UserAgent() : NekoGui::dataStore->user_agent);
@@ -126,18 +80,17 @@ namespace NekoGui_sub {
         }
 
         QNetworkReply *reply = networkManager.get(request);
-        QObject::connect(reply, &QNetworkReply::finished, this, [this, gid, reply] {
+        QObject::connect(reply, &QNetworkReply::finished, this, [this, group, reply] {
             reply->deleteLater();
-            onUpdateReply(gid, reply);
+            onUpdateReply(group, reply);
         });
     }
 
-    void SubscriptionService::onUpdateReply(int gid, QNetworkReply *reply) {
-        if (!isUpdating(gid)) return; // 已被移除（理论上不会发生）
+    void SubscriptionService::onUpdateReply(const std::shared_ptr<NekoGui::Group> &group, QNetworkReply *reply) {
+        if (!isUpdating(group->id)) return; // 已被移除（理论上不会发生）
 
-        auto group = NekoGui::profileManager->GetGroup(gid);
-        if (group == nullptr) {
-            finish(gid, {TaskStatus::Skipped, 0, 0, 0, QObject::tr("Group was already removed.")});
+        if (group != NekoGui::profileManager->GetGroup(group->id)) {
+            finish(group->id, {TaskStatus::Skipped, 0, 0, 0, QObject::tr("Group was already removed.")});
             return;
         }
 
@@ -149,8 +102,7 @@ namespace NekoGui_sub {
                                .arg(group->name, reply->errorString() + "\n" + reply->readAll()),
             };
             MW_show_log("<<<<<<<< " + report.message);
-            group->Save();
-            finish(gid, report);
+            finish(group->id, report);
             return;
         }
 
@@ -162,10 +114,10 @@ namespace NekoGui_sub {
         }
         group->info = reply->rawHeader("Subscription-UserInfo");
 
-        applySubscription(gid, reply->readAll().trimmed());
+        applySubscription(group, reply->readAll().trimmed());
     }
 
-    void SubscriptionService::applySubscription(int gid, const QString &content) {
+    void SubscriptionService::applySubscription(const std::shared_ptr<NekoGui::Group> &group, const QString &content) {
         // 解析在主线程执行；普通订阅规模解析开销可忽略
         QStringList diag;
         auto nodes = SubscriptionParser::update(content, &diag);
@@ -174,13 +126,6 @@ namespace NekoGui_sub {
         }
 
         auto report = UpdateReport{.status = TaskStatus::Succeeded, .total = (int) nodes.count()};
-        auto group = NekoGui::profileManager->GetGroup(gid);
-        if (group == nullptr) {
-            report.status = TaskStatus::Skipped;
-            report.message = QObject::tr("Group was already removed.");
-            finish(gid, report);
-            return;
-        }
 
         auto oldProfiles = NekoGui::profileManager->Profiles(group->id);
 
@@ -189,7 +134,8 @@ namespace NekoGui_sub {
             report.status = TaskStatus::FailedEmpty;
             report.message = QObject::tr("Empty subscription response; existing profiles are kept.");
             MW_show_log("<<<<<<<< " + report.message);
-            finish(gid, report);
+            group->Save();
+            finish(group->id, report);
             return;
         }
 
@@ -197,7 +143,7 @@ namespace NekoGui_sub {
 
         QString notice_added, notice_deleted;
         for (const auto &ent: newOnly) {
-            if (NekoGui::profileManager->AddProfile(ent, gid)) {
+            if (NekoGui::profileManager->AddProfile(ent, group->id)) {
                 report.added++;
                 notice_added += "[+] " + ent->bean->DisplayTypeAndName() + "\n";
             }
@@ -232,7 +178,7 @@ namespace NekoGui_sub {
         report.message = QObject::tr("Change of %1:").arg(group->name) + "\n" + change_text;
         MW_show_log("<<<<<<<< " + report.message);
         report.status = report.added + report.deleted == 0 ? TaskStatus::NoChange : TaskStatus::Succeeded;
-        finish(gid, report);
+        finish(group->id, report);
     }
 
     void SubscriptionService::applyImport(const QString &content) {
@@ -247,15 +193,14 @@ namespace NekoGui_sub {
         if (nodes.isEmpty()) {
             report.status = TaskStatus::FailedParse;
             report.message = QObject::tr("No usable profile found in the input.");
-            MW_show_log("<<<<<<<< " + report.message);
         } else {
             report.status = TaskStatus::Succeeded;
             for (const auto &ent: nodes) {
                 if (NekoGui::profileManager->AddProfile(ent, -1)) report.added++;
             }
             report.message = QObject::tr("Imported %1 profile(s)").arg(report.added);
-            MW_show_log("<<<<<<<< " + report.message);
         }
+        MW_show_log("<<<<<<<< " + report.message);
         finish(-1, report);
     }
 

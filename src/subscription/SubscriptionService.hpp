@@ -7,7 +7,6 @@
 #include <QTimer>
 
 #include "profile/Group.hpp"
-#include "profile/ProxyEntity.hpp"
 
 namespace NekoGui_sub {
 
@@ -40,9 +39,7 @@ namespace NekoGui_sub {
 
         void startAutoUpdate();
 
-        void importText(const QString &raw);
-
-        void resolveImport(const QString &text, bool asSubscription);
+        void applyImport(const QString &content);
 
         bool isUpdating(int gid) const;
 
@@ -51,25 +48,21 @@ namespace NekoGui_sub {
     signals:
         void updateStarted(int gid);
 
-        void updateFinished(int gid, const NekoGui_sub::UpdateReport &report);
-
-        void importUrlDetected(const QString &url); // 由 UI 弹对话框，再调 resolveImport
+        void updateFinished(int gid, const UpdateReport &report);
 
     private:
         QSet<int> m_inflight;
         QTimer m_autoUpdateTimer;
 
-        void startUpdate(int gid, const std::shared_ptr<NekoGui::Group> &group);
+        void startUpdate(const std::shared_ptr<NekoGui::Group> &group);
 
         void checkAutoUpdate();
 
-        void sendUpdateRequest(int gid);
+        void sendUpdateRequest(const std::shared_ptr<NekoGui::Group> &group);
 
-        void onUpdateReply(int gid, QNetworkReply *reply);
+        void onUpdateReply(const std::shared_ptr<NekoGui::Group> &group, QNetworkReply *reply);
 
-        void applySubscription(int gid, const QString &content);
-
-        void applyImport(const QString &content);
+        void applySubscription(const std::shared_ptr<NekoGui::Group> &group, const QString &content);
 
         void finish(int gid, const UpdateReport &report);
     };
