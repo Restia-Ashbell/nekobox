@@ -28,12 +28,12 @@
 #define D_SAVE_STRING(a) NekoGui::dataStore->a = ui->a->text();
 #define D_SAVE_STRING_PLAIN(a) NekoGui::dataStore->a = ui->a->toPlainText();
 
-#define P_LOAD_INT(a)                    \
+#define P_LOAD_INT(a)                         \
     ui->a->setText(QString::number(bean->a)); \
     ui->a->setValidator(QRegExpValidator_Number);
 #define P_SAVE_INT(a) bean->a = ui->a->text().toInt();
 
-#define D_LOAD_INT(a)                                  \
+#define D_LOAD_INT(a)                                       \
     ui->a->setText(QString::number(NekoGui::dataStore->a)); \
     ui->a->setValidator(QRegExpValidator_Number);
 #define D_SAVE_INT(a) NekoGui::dataStore->a = ui->a->text().toInt();
@@ -66,5 +66,3 @@
             checkBox->setText(text + "*");                           \
         }                                                            \
     }
-
-#define ADJUST_SIZE runOnUiThread([this] { adjustSize(); adjustPosition(mainwindow); }, this);

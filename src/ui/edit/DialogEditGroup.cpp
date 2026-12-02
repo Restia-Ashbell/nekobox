@@ -4,26 +4,20 @@
 #include <QClipboard>
 #include <QMessageBox>
 
-#include "common/GuiUtils.hpp"
 #include "profile/ProfileManager.hpp"
 #include "ui/MainWindow.hpp"
 
-DialogEditGroup::DialogEditGroup(const std::shared_ptr<NekoGui::Group> &ent, QWidget *parent) : QDialog(parent), ui(new Ui::DialogEditGroup) {
+DialogEditGroup::DialogEditGroup(const std::shared_ptr<NekoGui::Group> &ent, QWidget *parent)
+    : QDialog(parent), ui(new Ui::DialogEditGroup), ent(ent) {
     ui->setupUi(this);
-    this->ent = ent;
-
-    connect(ui->type, &QComboBox::currentIndexChanged, this, [=, this](int index) {
-        ui->cat_sub->setHidden(index == 0);
-        ADJUST_SIZE
-    });
 
     ui->name->setText(ent->name);
     ui->auto_update_enable->setChecked(ent->auto_update_interval > 0);
     ui->auto_update_interval->setValue(qAbs(ent->auto_update_interval));
     ui->url->setText(ent->url);
     ui->type->setCurrentIndex(ent->url.isEmpty() ? 0 : 1);
-    ui->type->currentIndexChanged(ui->type->currentIndex());
     ui->cat_share->setVisible(false);
+    CACHE.front_proxy = ent->front_proxy_id;
 
     if (ent->id >= 0) { // already a group
         ui->type->setDisabled(true);
@@ -36,12 +30,23 @@ DialogEditGroup::DialogEditGroup(const std::shared_ptr<NekoGui::Group> &ent, QWi
         ui->front_proxy_clear->hide();
     }
 
-    CACHE.front_proxy = ent->front_proxy_id;
-    refresh_front_proxy();
+    connect(ui->type, &QComboBox::currentIndexChanged, this, [=, this](int index) {
+        ui->cat_sub->setHidden(index == 0);
+        adjustToContent();
+    });
+    emit ui->type->currentIndexChanged(ui->type->currentIndex());
+
+    connect(ui->front_proxy, &QPushButton::clicked, this, [=, this] {
+        MainWindow::instance()->start_select_mode(this, [=, this](int id) {
+            if (id >= 0) CACHE.front_proxy = id;
+            refresh_front_proxy();
+        });
+    });
     connect(ui->front_proxy_clear, &QPushButton::clicked, this, [=, this] {
         CACHE.front_proxy = -1;
         refresh_front_proxy();
     });
+    refresh_front_proxy();
 
     connect(ui->copy_links, &QPushButton::clicked, this, [=, this] {
         QStringList links;
@@ -61,12 +66,15 @@ DialogEditGroup::DialogEditGroup(const std::shared_ptr<NekoGui::Group> &ent, QWi
         QApplication::clipboard()->setText(links.join("\n"));
         QMessageBox::information(this, software_name, tr("Copied"));
     });
-
-    ADJUST_SIZE
 }
 
 DialogEditGroup::~DialogEditGroup() {
     delete ui;
+}
+
+void DialogEditGroup::adjustToContent() {
+    adjustSize();
+    if (isVisible()) adjustPosition(parentWidget());
 }
 
 void DialogEditGroup::accept() {
@@ -87,11 +95,4 @@ void DialogEditGroup::accept() {
 void DialogEditGroup::refresh_front_proxy() {
     auto fEnt = NekoGui::profileManager->GetProfile(CACHE.front_proxy);
     ui->front_proxy->setText(fEnt == nullptr ? tr("None") : fEnt->bean->DisplayTypeAndName());
-}
-
-void DialogEditGroup::on_front_proxy_clicked() {
-    MainWindow::instance()->start_select_mode(this, [=, this](int id) {
-        if (id >= 0) CACHE.front_proxy = id;
-        refresh_front_proxy();
-    });
 }

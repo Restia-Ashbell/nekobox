@@ -28,9 +28,9 @@ private:
 
     void refresh_front_proxy();
 
+    void adjustToContent();
+
 private slots:
 
     void accept() override;
-
-    void on_front_proxy_clicked();
 };

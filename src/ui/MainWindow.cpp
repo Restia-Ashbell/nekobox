@@ -802,8 +802,9 @@ ProfileTableView *MainWindow::createProfileTable(int gid) {
             emit profile_selected(ent->id);
             return;
         }
-        auto dialog = new DialogEditProfile("", ent->id, this);
+        auto dialog = new DialogEditProfile(ent, this);
         connect(dialog, &QDialog::finished, dialog, &QDialog::deleteLater);
+        dialog->show();
     });
     connect(table, &QWidget::customContextMenuRequested, this, [=, this](const QPoint &pos) {
         ui->menu_server->popup(table->viewport()->mapToGlobal(pos));
@@ -870,8 +871,9 @@ void MainWindow::refresh_groups() {
 // table菜单相关
 
 void MainWindow::on_menu_add_from_input_triggered() {
-    auto dialog = new DialogEditProfile("socks", NekoGui::dataStore->current_group, this);
+    auto dialog = new DialogEditProfile(nullptr, this);
     connect(dialog, &QDialog::finished, dialog, &QDialog::deleteLater);
+    dialog->show();
 }
 
 void MainWindow::importFromText(const QString &raw) {

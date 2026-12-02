@@ -13,7 +13,7 @@ class DialogEditProfile : public QDialog {
     Q_OBJECT
 
 public:
-    explicit DialogEditProfile(const QString &_type, int profileOrGroupId, QWidget *parent = nullptr);
+    explicit DialogEditProfile(const std::shared_ptr<NekoGui::ProxyEntity> &ent, QWidget *parent = nullptr);
 
     ~DialogEditProfile() override;
 
@@ -33,7 +33,6 @@ private:
     ProfileEditor *innerEditor{};
 
     QString type;
-    int groupId;
     bool newEnt = false;
     std::shared_ptr<NekoGui::ProxyEntity> ent;
 
@@ -43,6 +42,8 @@ private:
     } CACHE;
 
     void typeSelected();
+
+    void adjustToContent();
 
     bool onEnd();
 

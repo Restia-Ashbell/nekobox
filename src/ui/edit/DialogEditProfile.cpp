@@ -20,10 +20,8 @@
 #include "ui/edit/EditVMess.hpp"
 #include "ui/edit/EditWireGuard.hpp"
 
-#define LOAD_TYPE(a) ui->type->addItem(NekoGui::ProfileManager::NewProxyEntity(a)->bean->DisplayType(), a);
-
-DialogEditProfile::DialogEditProfile(const QString &_type, int profileOrGroupId, QWidget *parent)
-    : QDialog(parent), ui(new Ui::DialogEditProfile) {
+DialogEditProfile::DialogEditProfile(const std::shared_ptr<NekoGui::ProxyEntity> &ent, QWidget *parent)
+    : QDialog(parent), ui(new Ui::DialogEditProfile), newEnt(ent == nullptr), ent(ent) {
     // setup UI
     ui->setupUi(this);
     ui->dialog_layout->setAlignment(ui->left, Qt::AlignTop);
@@ -68,7 +66,7 @@ DialogEditProfile::DialogEditProfile(const QString &_type, int profileOrGroupId,
         }
         ui->network_box->setVisible(networkBoxVisible);
         ui->right_all_w->setVisible(!(ui->network_box->isHidden() && ui->security_box->isHidden() && ui->multiplex_box->isHidden()));
-        ADJUST_SIZE
+        adjustToContent();
     });
     emit ui->network->currentTextChanged(ui->network->currentText());
 
@@ -77,7 +75,7 @@ DialogEditProfile::DialogEditProfile(const QString &_type, int profileOrGroupId,
     connect(ui->security, &QComboBox::currentTextChanged, this, [=, this](const QString &txt) {
         ui->security_box->setVisible(txt == "tls");
         ui->right_all_w->setVisible(!(ui->network_box->isHidden() && ui->security_box->isHidden() && ui->multiplex_box->isHidden()));
-        ADJUST_SIZE
+        adjustToContent();
     });
     emit ui->security->currentTextChanged(ui->security->currentText());
 
@@ -86,55 +84,41 @@ DialogEditProfile::DialogEditProfile(const QString &_type, int profileOrGroupId,
     connect(ui->multiplex, &QComboBox::currentIndexChanged, this, [=, this](int index) {
         ui->multiplex_box->setVisible(index == 1);
         ui->right_all_w->setVisible(!(ui->network_box->isHidden() && ui->security_box->isHidden() && ui->multiplex_box->isHidden()));
-        ADJUST_SIZE
+        adjustToContent();
     });
     emit ui->multiplex->currentIndexChanged(ui->multiplex->currentIndex());
 
     // 确定模式和 ent
-    newEnt = _type != "";
     if (newEnt) {
-        this->groupId = profileOrGroupId;
-        this->type = _type;
-
-        // load type to combo box
-        LOAD_TYPE("socks")
-        LOAD_TYPE("http")
-        LOAD_TYPE("shadowsocks")
-        LOAD_TYPE("shadowsocksr")
-        LOAD_TYPE("trojan")
-        LOAD_TYPE("vmess")
-        LOAD_TYPE("vless")
-        LOAD_TYPE("naive")
-        LOAD_TYPE("hysteria")
-        LOAD_TYPE("hysteria2")
-        LOAD_TYPE("tuic")
-        LOAD_TYPE("anytls")
-        LOAD_TYPE("ssh")
-        LOAD_TYPE("wireguard")
+        for (const auto &t: {"socks", "http", "shadowsocks", "shadowsocksr", "trojan", "vmess", "vless", "naive", "hysteria", "hysteria2", "tuic", "anytls", "ssh", "wireguard"}) {
+            ui->type->addItem(NekoGui::ProfileManager::NewProxyEntity(t)->bean->DisplayType(), t);
+        }
         ui->type->addItem(tr("Custom (%1 outbound)").arg(software_core_name), "internal");
         ui->type->addItem(tr("Custom (%1 config)").arg(software_core_name), "internal-full");
         ui->type->addItem(tr("Custom (Extra Core)"), "custom");
-        LOAD_TYPE("chain")
+        ui->type->addItem(NekoGui::ProfileManager::NewProxyEntity("chain")->bean->DisplayType(), "chain");
 
-        // type changed
+        type = ui->type->itemData(0).toString();
         connect(ui->type, &QComboBox::currentIndexChanged, this, [this](int index) {
-            this->type = ui->type->itemData(index).toString();
+            type = ui->type->itemData(index).toString();
             typeSelected();
         });
     } else {
-        this->ent = NekoGui::profileManager->GetProfile(profileOrGroupId);
-        if (this->ent == nullptr) return;
-        this->type = ent->type;
+        type = ent->type;
         ui->type->setVisible(false);
         ui->type_l->setVisible(false);
     }
 
     typeSelected();
-    show();
 }
 
 DialogEditProfile::~DialogEditProfile() {
     delete ui;
+}
+
+void DialogEditProfile::adjustToContent() {
+    adjustSize();
+    if (isVisible()) adjustPosition(parentWidget());
 }
 
 void DialogEditProfile::typeSelected() {
@@ -174,8 +158,7 @@ void DialogEditProfile::typeSelected() {
     }
 
     if (newEnt) {
-        this->ent = NekoGui::ProfileManager::NewProxyEntity(type);
-        this->ent->gid = groupId;
+        ent = NekoGui::ProfileManager::NewProxyEntity(type);
     }
 
     // hide some widget
@@ -233,7 +216,7 @@ void DialogEditProfile::typeSelected() {
     ui->bean->setTitle(ent->bean->DisplayType());
 
     // 左边 bean inner editor
-    innerEditor->editor_cache_updated = [=, this] { editor_cache_updated_impl(); };
+    innerEditor->editor_cache_updated = [this] { editor_cache_updated_impl(); };
     innerEditor->onStart(ent);
 
     // 左边 common
@@ -284,7 +267,7 @@ void DialogEditProfile::typeSelected() {
     ui->right_all_w->setVisible(!(ui->network_box->isHidden() && ui->security_box->isHidden() && ui->multiplex_box->isHidden()));
 
     editor_cache_updated_impl();
-    ADJUST_SIZE
+    adjustToContent();
 }
 
 bool DialogEditProfile::onEnd() {
