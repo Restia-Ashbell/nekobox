@@ -100,12 +100,17 @@ inline QString FirstQueryValue(const QUrlQuery &query, const QStringList &keys) 
 
 // Random
 
-inline quint64 GetRandomUint64() {
-    return QRandomGenerator::global()->generate64();
-}
+inline QString GetRandomHexString(int length, bool upperCase = false) {
+    static const QString chars = QStringLiteral("0123456789abcdef");
+    QString result;
+    result.reserve(length);
 
-inline QString GetRandomHexString() {
-    return QUuid::createUuid().toString(QUuid::Id128);
+    for (int i = 0; i < length; ++i) {
+        int index = QRandomGenerator::global()->bounded(chars.size());
+        result.append(chars[index]);
+    }
+
+    return upperCase ? result.toUpper() : result;
 }
 
 // JSON
@@ -161,7 +166,7 @@ inline QString WriteTempFile(const QString &fileName, const QString &content, QS
     const QFileInfo info(fileName);
     const QString uniqueName = QString("%1-%2%3").arg(
         info.completeBaseName(),
-        GetRandomHexString().left(16),
+        GetRandomHexString(16),
         info.suffix().isEmpty() ? QString() : "." + info.suffix());
     const QString path = tempDir.filePath(uniqueName);
     const QByteArray data = content.toUtf8();
@@ -191,16 +196,8 @@ inline bool IsIpAddress(const QString &str) {
     return QHostAddress(str).protocol() != QAbstractSocket::UnknownNetworkLayerProtocol;
 }
 
-inline bool IsIpAddressV4(const QString &str) {
-    return QHostAddress(str).protocol() == QAbstractSocket::IPv4Protocol;
-}
-
-inline bool IsIpAddressV6(const QString &str) {
-    return QHostAddress(str).protocol() == QAbstractSocket::IPv6Protocol;
-}
-
 inline QString WrapIPV6Host(const QString &str) {
-    return IsIpAddressV6(str) ? QString("[%1]").arg(str) : str;
+    return QHostAddress(str).protocol() == QAbstractSocket::IPv6Protocol ? QString("[%1]").arg(str) : str;
 }
 
 inline QString MakeHostPort(const QString &host, int port) {

@@ -13,7 +13,7 @@ namespace NekoGui {
         QSet<QString> seen;
 
         for (const auto &ent: list) {
-            QString key = Key(ent, true);
+            const auto key = Key(ent, true);
             if (seen.contains(key)) {
                 result.append(ent);
             } else {
@@ -29,12 +29,17 @@ namespace NekoGui {
     ProfileFilter::Diff(const QList<std::shared_ptr<ProxyEntity>> &list1, const QList<std::shared_ptr<ProxyEntity>> &list2) {
         QList<std::shared_ptr<ProxyEntity>> common1, common2, only1, only2;
         QHash<QString, std::shared_ptr<ProxyEntity>> map1, map2;
+        QList<QString> keys1;
+        keys1.reserve(list1.size());
 
-        for (const auto &ent: list1)
-            map1.insert(Key(ent, false), ent);
+        for (const auto &ent: list1) {
+            const auto key = Key(ent, false);
+            keys1.append(key);
+            map1.insert(key, ent);
+        }
 
         for (const auto &ent: list2) {
-            QString key = Key(ent, false);
+            const auto key = Key(ent, false);
             map2.insert(key, ent);
             const auto it = map1.constFind(key);
             if (it != map1.constEnd()) {
@@ -45,10 +50,9 @@ namespace NekoGui {
             }
         }
 
-        for (const auto &ent: list1) {
-            QString key = Key(ent, false);
-            if (!map2.contains(key))
-                only1.append(ent);
+        for (int i = 0; i < keys1.size(); ++i) {
+            if (!map2.contains(keys1[i]))
+                only1.append(list1[i]);
         }
 
         return {common1, common2, only1, only2};

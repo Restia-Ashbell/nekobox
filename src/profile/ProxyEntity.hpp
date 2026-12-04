@@ -2,7 +2,7 @@
 
 #include "profile/DataStore.hpp"
 #include "profile/traffic/TrafficData.hpp"
-#include "protocol/Includes.hpp"
+#include "protocol/AbstractBean.hpp"
 
 namespace NekoGui {
     class ProxyEntity : public JsonStore {
@@ -56,7 +56,7 @@ namespace NekoGui {
 
         template<typename T>
         [[nodiscard]] T *Bean() const {
-            return dynamic_cast<T *>(bean);
+            return qobject_cast<T *>(bean);
         }
     };
 } // namespace NekoGui
