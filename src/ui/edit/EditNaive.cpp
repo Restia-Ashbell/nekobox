@@ -1,6 +1,7 @@
 #include "ui/edit/EditNaive.hpp"
 #include "ui_EditNaive.h"
 
+#include "common/GuiUtils.hpp"
 #include "protocol/NaiveBean.hpp"
 
 #include <QInputDialog>
@@ -24,6 +25,8 @@ void EditNaive::onStart(std::shared_ptr<NekoGui::ProxyEntity> _ent) {
     P_LOAD_STRING(sni);
     P_C_LOAD_STRING(certificate);
     P_LOAD_INT(insecure_concurrency);
+
+    update_cache_buttons();
 }
 
 bool EditNaive::onEnd() {
@@ -40,11 +43,9 @@ bool EditNaive::onEnd() {
     return true;
 }
 
-QList<QPair<QPushButton *, QString>> EditNaive::get_editor_cached() {
-    return {
-        {ui->certificate, CACHE.certificate},
-        {ui->extra_headers, CACHE.extra_headers},
-    };
+void EditNaive::update_cache_buttons() {
+    ui->certificate->setText(CACHE.certificate.isEmpty() ? tr("Not set") : tr("Already set"));
+    ui->extra_headers->setText(CACHE.extra_headers.isEmpty() ? tr("Not set") : tr("Already set"));
 }
 
 void EditNaive::on_certificate_clicked() {
@@ -52,7 +53,7 @@ void EditNaive::on_certificate_clicked() {
     auto txt = QInputDialog::getMultiLineText(this, tr("Certificate"), "", CACHE.certificate, &ok);
     if (ok) {
         CACHE.certificate = txt;
-        editor_cache_updated();
+        update_cache_buttons();
     }
 }
 
@@ -61,6 +62,6 @@ void EditNaive::on_extra_headers_clicked() {
     auto txt = QInputDialog::getMultiLineText(this, tr("Extra headers"), "", CACHE.extra_headers, &ok);
     if (ok) {
         CACHE.extra_headers = txt;
-        editor_cache_updated();
+        update_cache_buttons();
     }
 }

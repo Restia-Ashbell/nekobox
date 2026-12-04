@@ -21,8 +21,6 @@ public:
 
     bool onEnd() override;
 
-    QList<QPair<QPushButton *, QString>> get_editor_cached() override;
-
 private:
     Ui::EditNaive *ui;
     std::shared_ptr<NekoGui::ProxyEntity> ent;
@@ -31,6 +29,8 @@ private:
         QString certificate;
         QString extra_headers;
     } CACHE;
+
+    void update_cache_buttons();
 
 private slots:
 

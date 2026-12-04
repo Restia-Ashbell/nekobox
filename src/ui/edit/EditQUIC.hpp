@@ -22,8 +22,6 @@ public:
 
     bool onEnd() override;
 
-    QList<QPair<QPushButton *, QString>> get_editor_cached() override;
-
 private:
     Ui::EditQUIC *ui;
     std::shared_ptr<NekoGui::ProxyEntity> ent;
@@ -31,6 +29,8 @@ private:
     struct {
         QString caText;
     } CACHE;
+
+    void update_cache_buttons();
 
 private slots:
 

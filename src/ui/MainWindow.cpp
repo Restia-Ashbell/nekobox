@@ -17,6 +17,7 @@
 #include <QNetworkRequest>
 #include <QPainter>
 #include <QPlainTextEdit>
+#include <QPushButton>
 #include <QScrollBar>
 #include <QShortcut>
 #include <QStyleHints>
@@ -29,6 +30,7 @@
 #include "ZXingQt.h"
 #include "libbox.h"
 
+#include "common/GuiUtils.hpp"
 #include "profile/ConfigBuilder.hpp"
 #include "profile/DataStore.hpp"
 #include "profile/ProfileFilter.hpp"

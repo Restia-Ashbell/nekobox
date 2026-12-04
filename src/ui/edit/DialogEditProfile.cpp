@@ -98,18 +98,15 @@ DialogEditProfile::DialogEditProfile(const std::shared_ptr<NekoGui::ProxyEntity>
         ui->type->addItem(tr("Custom (Extra Core)"), "custom");
         ui->type->addItem(NekoGui::ProfileManager::NewProxyEntity("chain")->bean->DisplayType(), "chain");
 
-        type = ui->type->itemData(0).toString();
         connect(ui->type, &QComboBox::currentIndexChanged, this, [this](int index) {
-            type = ui->type->itemData(index).toString();
-            typeSelected();
+            applyType(ui->type->itemData(index).toString());
         });
     } else {
-        type = ent->type;
         ui->type->setVisible(false);
         ui->type_l->setVisible(false);
     }
 
-    typeSelected();
+    applyType(newEnt ? ui->type->itemData(ui->type->currentIndex()).toString() : ent->type);
 }
 
 DialogEditProfile::~DialogEditProfile() {
@@ -121,7 +118,7 @@ void DialogEditProfile::adjustToContent() {
     if (isVisible()) adjustPosition(parentWidget());
 }
 
-void DialogEditProfile::typeSelected() {
+void DialogEditProfile::applyType(QString type) {
     QString customType;
 
     if (type == "socks" || type == "http") {
@@ -216,7 +213,6 @@ void DialogEditProfile::typeSelected() {
     ui->bean->setTitle(ent->bean->DisplayType());
 
     // 左边 bean inner editor
-    innerEditor->editor_cache_updated = [this] { editor_cache_updated_impl(); };
     innerEditor->onStart(ent);
 
     // 左边 common
@@ -266,7 +262,7 @@ void DialogEditProfile::typeSelected() {
 
     ui->right_all_w->setVisible(!(ui->network_box->isHidden() && ui->security_box->isHidden() && ui->multiplex_box->isHidden()));
 
-    editor_cache_updated_impl();
+    update_cache_buttons();
     adjustToContent();
 }
 
@@ -341,26 +337,9 @@ void DialogEditProfile::accept() {
 
 // cached editor (dialog)
 
-void DialogEditProfile::editor_cache_updated_impl() {
-    if (CACHE.certificate.isEmpty()) {
-        ui->certificate_edit->setText(tr("Not set"));
-    } else {
-        ui->certificate_edit->setText(tr("Already set"));
-    }
-    if (CACHE.ech.isEmpty()) {
-        ui->ech_edit->setText(tr("Not set"));
-    } else {
-        ui->ech_edit->setText(tr("Already set"));
-    }
-
-    // CACHE macro
-    for (auto a: innerEditor->get_editor_cached()) {
-        if (a.second.isEmpty()) {
-            a.first->setText(tr("Not set"));
-        } else {
-            a.first->setText(tr("Already set"));
-        }
-    }
+void DialogEditProfile::update_cache_buttons() {
+    ui->certificate_edit->setText(CACHE.certificate.isEmpty() ? tr("Not set") : tr("Already set"));
+    ui->ech_edit->setText(CACHE.ech.isEmpty() ? tr("Not set") : tr("Already set"));
 }
 
 void DialogEditProfile::on_certificate_edit_clicked() {
@@ -368,7 +347,7 @@ void DialogEditProfile::on_certificate_edit_clicked() {
     auto txt = QInputDialog::getMultiLineText(this, tr("Certificate"), "", CACHE.certificate, &ok);
     if (ok) {
         CACHE.certificate = txt;
-        editor_cache_updated_impl();
+        update_cache_buttons();
     }
 }
 
@@ -377,6 +356,6 @@ void DialogEditProfile::on_ech_edit_clicked() {
     auto txt = QInputDialog::getMultiLineText(this, "ECH", "", CACHE.ech, &ok);
     if (ok) {
         CACHE.ech = txt;
-        editor_cache_updated_impl();
+        update_cache_buttons();
     }
 }

@@ -3,6 +3,7 @@
 
 #include <QMessageBox>
 
+#include "common/GuiUtils.hpp"
 #include "profile/ConfigBuilder.hpp"
 #include "profile/ProfileManager.hpp"
 #include "protocol/CustomBean.hpp"

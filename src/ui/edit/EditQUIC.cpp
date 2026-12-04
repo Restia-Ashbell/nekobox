@@ -1,6 +1,7 @@
 #include "ui/edit/EditQUIC.hpp"
 #include "ui_EditQUIC.h"
 
+#include "common/GuiUtils.hpp"
 #include "protocol/QUICBean.hpp"
 
 #include <QInputDialog>
@@ -49,6 +50,8 @@ void EditQUIC::onStart(std::shared_ptr<NekoGui::ProxyEntity> _ent) {
     P_C_LOAD_STRING(caText);
     P_LOAD_BOOL(allowInsecure);
     P_LOAD_BOOL(disableSni);
+
+    update_cache_buttons();
 
     if (bean->proxy_type == NekoGui_fmt::QUICBean::proxy_Hysteria || bean->proxy_type == NekoGui_fmt::QUICBean::proxy_Hysteria2) {
         ui->uuid->hide();
@@ -139,10 +142,8 @@ bool EditQUIC::onEnd() {
     return true;
 }
 
-QList<QPair<QPushButton *, QString>> EditQUIC::get_editor_cached() {
-    return {
-        {ui->certificate, CACHE.caText},
-    };
+void EditQUIC::update_cache_buttons() {
+    ui->certificate->setText(CACHE.caText.isEmpty() ? tr("Not set") : tr("Already set"));
 }
 
 void EditQUIC::on_certificate_clicked() {
@@ -150,6 +151,6 @@ void EditQUIC::on_certificate_clicked() {
     auto txt = QInputDialog::getMultiLineText(this, tr("Certificate"), "", CACHE.caText, &ok);
     if (ok) {
         CACHE.caText = txt;
-        editor_cache_updated();
+        update_cache_buttons();
     }
 }

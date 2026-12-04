@@ -32,7 +32,6 @@ private:
 
     ProfileEditor *innerEditor{};
 
-    QString type;
     bool newEnt = false;
     std::shared_ptr<NekoGui::ProxyEntity> ent;
 
@@ -41,11 +40,11 @@ private:
         QString ech;
     } CACHE;
 
-    void typeSelected();
+    void applyType(QString type);
 
     void adjustToContent();
 
     bool onEnd();
 
-    void editor_cache_updated_impl();
+    void update_cache_buttons();
 };
