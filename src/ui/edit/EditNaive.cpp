@@ -14,9 +14,8 @@ EditNaive::~EditNaive() {
     delete ui;
 }
 
-void EditNaive::onStart(std::shared_ptr<NekoGui::ProxyEntity> _ent) {
-    this->ent = _ent;
-    auto bean = this->ent->Bean<NekoGui_fmt::NaiveBean>();
+void EditNaive::onStart(const std::shared_ptr<NekoGui::ProxyEntity> &_ent) {
+    bean = _ent->Bean<NekoGui_fmt::NaiveBean>();
 
     P_LOAD_STRING(username);
     P_LOAD_STRING(password);
@@ -30,8 +29,6 @@ void EditNaive::onStart(std::shared_ptr<NekoGui::ProxyEntity> _ent) {
 }
 
 bool EditNaive::onEnd() {
-    auto bean = this->ent->Bean<NekoGui_fmt::NaiveBean>();
-
     P_SAVE_STRING(username);
     P_SAVE_STRING(password);
     P_SAVE_COMBO_STRING(protocol);

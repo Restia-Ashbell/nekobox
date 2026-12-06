@@ -305,15 +305,16 @@ namespace NekoGui_fmt {
             {"reserved", QString2QJsonArray(reserved)},
             {"mtu", MTU},
             {"system_interface", useSystemInterface},
-        };
 #ifndef Q_OS_MACOS
-        outbound["interface_name"] = "nekobox-wg";
+            {"interface_name", "nekobox-wg"},
 #endif
+        };
 
         return outbound;
     }
 
     QJsonObject CustomBean::BuildCoreObjSingBox() {
-        return core == "internal" ? QString2QJsonObject(config_simple) : QJsonObject();
+        auto obj = QString2QJsonObject(config_simple);
+        return obj.contains("type") ? obj : QJsonObject();
     }
 } // namespace NekoGui_fmt

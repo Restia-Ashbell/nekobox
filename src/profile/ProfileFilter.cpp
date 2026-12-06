@@ -3,7 +3,7 @@
 namespace NekoGui {
 
     QString ProfileFilter::Key(const std::shared_ptr<ProxyEntity> &ent, bool by_address) {
-        return by_address && ent->type != "custom"
+        return by_address && ent->type != "custom" && ent->type != "extra"
                    ? ent->bean->DisplayAddress() + ent->bean->DisplayType()
                    : QJsonObject2QString(ent->bean->ToJson(), true) + ent->bean->DisplayType();
     }

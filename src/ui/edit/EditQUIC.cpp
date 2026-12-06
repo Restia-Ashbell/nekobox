@@ -16,9 +16,8 @@ EditQUIC::~EditQUIC() {
     delete ui;
 }
 
-void EditQUIC::onStart(std::shared_ptr<NekoGui::ProxyEntity> _ent) {
-    this->ent = _ent;
-    auto bean = this->ent->Bean<NekoGui_fmt::QUICBean>();
+void EditQUIC::onStart(const std::shared_ptr<NekoGui::ProxyEntity> &_ent) {
+    bean = _ent->Bean<NekoGui_fmt::QUICBean>();
 
     ui->forceExternal->setChecked(bean->external);
 
@@ -107,8 +106,6 @@ void EditQUIC::onStart(std::shared_ptr<NekoGui::ProxyEntity> _ent) {
 }
 
 bool EditQUIC::onEnd() {
-    auto bean = this->ent->Bean<NekoGui_fmt::QUICBean>();
-
     bean->external = ui->forceExternal->isChecked();
 
     bean->protocol = ui->hyProtocol->currentText();

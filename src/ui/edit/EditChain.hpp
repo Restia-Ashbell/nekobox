@@ -3,6 +3,10 @@
 #include <QWidget>
 #include "ui/edit/ProfileEditor.hpp"
 
+namespace NekoGui_fmt {
+    class ChainBean;
+}
+
 QT_BEGIN_NAMESPACE
 namespace Ui {
     class EditChain;
@@ -19,13 +23,13 @@ public:
 
     ~EditChain() override;
 
-    void onStart(std::shared_ptr<NekoGui::ProxyEntity> _ent) override;
+    void onStart(const std::shared_ptr<NekoGui::ProxyEntity> &_ent) override;
 
     bool onEnd() override;
 
 private:
     Ui::EditChain *ui;
-    std::shared_ptr<NekoGui::ProxyEntity> ent;
+    NekoGui_fmt::ChainBean *bean = nullptr;
 
     void AddProfileToListIfExist(int profileId);
 

@@ -192,7 +192,11 @@ namespace NekoGui {
         } else if (type == "custom") {
             return std::make_shared<ProxyEntity>(
                 "custom",
-                new NekoGui_fmt::CustomBean);
+                new NekoGui_fmt::CustomBean(false));
+        } else if (type == "extra") {
+            return std::make_shared<ProxyEntity>(
+                "extra",
+                new NekoGui_fmt::CustomBean(true));
         } else if (type == "chain") {
             return std::make_shared<ProxyEntity>(
                 "chain",

@@ -16,9 +16,8 @@ EditChain::~EditChain() {
     delete ui;
 }
 
-void EditChain::onStart(std::shared_ptr<NekoGui::ProxyEntity> _ent) {
-    this->ent = _ent;
-    auto bean = this->ent->Bean<NekoGui_fmt::ChainBean>();
+void EditChain::onStart(const std::shared_ptr<NekoGui::ProxyEntity> &_ent) {
+    bean = _ent->Bean<NekoGui_fmt::ChainBean>();
 
     for (auto id: bean->list) {
         AddProfileToListIfExist(id);
@@ -26,8 +25,6 @@ void EditChain::onStart(std::shared_ptr<NekoGui::ProxyEntity> _ent) {
 }
 
 bool EditChain::onEnd() {
-    auto bean = this->ent->Bean<NekoGui_fmt::ChainBean>();
-
     QList<int> idList;
     for (int i = 0; i < ui->listWidget->count(); i++) {
         idList << ui->listWidget->item(i)->data(ProfileUi::ProfileIdRole).toInt();

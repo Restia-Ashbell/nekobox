@@ -12,9 +12,8 @@ EditTrojanVLESS::~EditTrojanVLESS() {
     delete ui;
 }
 
-void EditTrojanVLESS::onStart(std::shared_ptr<NekoGui::ProxyEntity> _ent) {
-    this->ent = _ent;
-    auto bean = this->ent->Bean<NekoGui_fmt::TrojanVLESSBean>();
+void EditTrojanVLESS::onStart(const std::shared_ptr<NekoGui::ProxyEntity> &_ent) {
+    bean = _ent->Bean<NekoGui_fmt::TrojanVLESSBean>();
     if (bean->proxy_type == NekoGui_fmt::TrojanVLESSBean::proxy_VLESS) {
         ui->label->setText("UUID");
     } else {
@@ -27,7 +26,6 @@ void EditTrojanVLESS::onStart(std::shared_ptr<NekoGui::ProxyEntity> _ent) {
 }
 
 bool EditTrojanVLESS::onEnd() {
-    auto bean = this->ent->Bean<NekoGui_fmt::TrojanVLESSBean>();
     bean->password = ui->password->text();
     bean->flow = ui->flow->currentText();
     return true;

@@ -3,6 +3,10 @@
 #include <QWidget>
 #include "ui/edit/ProfileEditor.hpp"
 
+namespace NekoGui_fmt {
+    class SocksHttpBean;
+}
+
 namespace Ui {
     class EditSocksHttp;
 }
@@ -15,11 +19,11 @@ public:
 
     ~EditSocksHttp() override;
 
-    void onStart(std::shared_ptr<NekoGui::ProxyEntity> _ent) override;
+    void onStart(const std::shared_ptr<NekoGui::ProxyEntity> &_ent) override;
 
     bool onEnd() override;
 
 private:
     Ui::EditSocksHttp *ui;
-    std::shared_ptr<NekoGui::ProxyEntity> ent;
+    NekoGui_fmt::SocksHttpBean *bean = nullptr;
 };

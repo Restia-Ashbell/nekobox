@@ -4,6 +4,10 @@
 
 #include "ui/edit/ProfileEditor.hpp"
 
+namespace NekoGui_fmt {
+    class QUICBean;
+}
+
 QT_BEGIN_NAMESPACE
 namespace Ui {
     class EditQUIC;
@@ -18,13 +22,13 @@ public:
 
     ~EditQUIC() override;
 
-    void onStart(std::shared_ptr<NekoGui::ProxyEntity> _ent) override;
+    void onStart(const std::shared_ptr<NekoGui::ProxyEntity> &_ent) override;
 
     bool onEnd() override;
 
 private:
     Ui::EditQUIC *ui;
-    std::shared_ptr<NekoGui::ProxyEntity> ent;
+    NekoGui_fmt::QUICBean *bean = nullptr;
 
     struct {
         QString caText;

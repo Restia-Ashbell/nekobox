@@ -5,7 +5,6 @@
 #include <QMessageBox>
 
 #include "common/GuiUtils.hpp"
-#include "protocol/Includes.hpp"
 #include "protocol/Preset.hpp"
 #include "ui/edit/EditAnyTLS.hpp"
 #include "ui/edit/EditChain.hpp"
@@ -90,13 +89,9 @@ DialogEditProfile::DialogEditProfile(const std::shared_ptr<NekoGui::ProxyEntity>
 
     // 确定模式和 ent
     if (newEnt) {
-        for (const auto &t: {"socks", "http", "shadowsocks", "shadowsocksr", "trojan", "vmess", "vless", "naive", "hysteria", "hysteria2", "tuic", "anytls", "ssh", "wireguard"}) {
+        for (const auto &t: {"socks", "http", "shadowsocks", "shadowsocksr", "trojan", "vmess", "vless", "naive", "hysteria", "hysteria2", "tuic", "anytls", "ssh", "wireguard", "custom", "extra", "chain"}) {
             ui->type->addItem(NekoGui::ProfileManager::NewProxyEntity(t)->bean->DisplayType(), t);
         }
-        ui->type->addItem(tr("Custom (%1 outbound)").arg(software_core_name), "internal");
-        ui->type->addItem(tr("Custom (%1 config)").arg(software_core_name), "internal-full");
-        ui->type->addItem(tr("Custom (Extra Core)"), "custom");
-        ui->type->addItem(NekoGui::ProfileManager::NewProxyEntity("chain")->bean->DisplayType(), "chain");
 
         connect(ui->type, &QComboBox::currentIndexChanged, this, [this](int index) {
             applyType(ui->type->itemData(index).toString());
@@ -118,17 +113,13 @@ void DialogEditProfile::adjustToContent() {
     if (isVisible()) adjustPosition(parentWidget());
 }
 
-void DialogEditProfile::applyType(QString type) {
-    QString customType;
-
+void DialogEditProfile::applyType(const QString &type) {
     if (type == "socks" || type == "http") {
         innerEditor = new EditSocksHttp(this);
     } else if (type == "shadowsocks") {
         innerEditor = new EditShadowSocks(this);
     } else if (type == "shadowsocksr") {
         innerEditor = new EditShadowSocksR(this);
-    } else if (type == "chain") {
-        innerEditor = new EditChain(this);
     } else if (type == "vmess") {
         innerEditor = new EditVMess(this);
     } else if (type == "trojan" || type == "vless") {
@@ -143,12 +134,10 @@ void DialogEditProfile::applyType(QString type) {
         innerEditor = new EditSSH(this);
     } else if (type == "wireguard") {
         innerEditor = new EditWireGuard(this);
-    } else if (type == "custom" || type == "internal" || type == "internal-full") {
-        auto _innerWidget = new EditCustom(this);
-        innerEditor = _innerWidget;
-        customType = newEnt ? type : ent->Bean<NekoGui_fmt::CustomBean>()->core;
-        if (customType != "custom") _innerWidget->preset_core = customType;
-        type = "custom";
+    } else if (type == "custom" || type == "extra") {
+        innerEditor = new EditCustom(this);
+    } else if (type == "chain") {
+        innerEditor = new EditChain(this);
     } else {
         QMessageBox::warning(this, tr("Error"), tr("Unsupported profile type: %1").arg(type));
         return;
@@ -159,7 +148,7 @@ void DialogEditProfile::applyType(QString type) {
     }
 
     // hide some widget
-    auto showAddressPort = type != "chain" && customType != "internal" && customType != "internal-full";
+    auto showAddressPort = type != "chain" && type != "custom";
     ui->address->setVisible(showAddressPort);
     ui->address_l->setVisible(showAddressPort);
     ui->port->setVisible(showAddressPort);

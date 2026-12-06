@@ -12,9 +12,8 @@ EditSocksHttp::~EditSocksHttp() {
     delete ui;
 }
 
-void EditSocksHttp::onStart(std::shared_ptr<NekoGui::ProxyEntity> _ent) {
-    this->ent = _ent;
-    auto bean = this->ent->Bean<NekoGui_fmt::SocksHttpBean>();
+void EditSocksHttp::onStart(const std::shared_ptr<NekoGui::ProxyEntity> &_ent) {
+    bean = _ent->Bean<NekoGui_fmt::SocksHttpBean>();
 
     if (bean->socks_http_type == NekoGui_fmt::SocksHttpBean::type_Socks4) {
         ui->version->setCurrentIndex(1);
@@ -31,8 +30,6 @@ void EditSocksHttp::onStart(std::shared_ptr<NekoGui::ProxyEntity> _ent) {
 }
 
 bool EditSocksHttp::onEnd() {
-    auto bean = this->ent->Bean<NekoGui_fmt::SocksHttpBean>();
-
     if (ui->version->isVisible()) {
         if (ui->version->currentIndex() == 1) {
             bean->socks_http_type = NekoGui_fmt::SocksHttpBean::type_Socks4;

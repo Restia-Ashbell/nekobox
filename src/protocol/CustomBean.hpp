@@ -16,30 +16,26 @@ namespace NekoGui_fmt {
         QString config_suffix;
         QString config_simple;
 
-        CustomBean() : AbstractBean(0) {}
+        CustomBean(bool external) : AbstractBean(0) { this->external = external; }
 
         QString DisplayType() override {
-            if (core == "internal") {
-                auto obj = QString2QJsonObject(config_simple);
-                return obj["type"].toString();
-            } else if (core == "internal-full") {
-                return software_core_name + " config";
-            }
-            return core;
+            if (external) return !core.isEmpty() ? core : "Extra";
+            auto obj = QString2QJsonObject(config_simple);
+            return obj.contains("type") ? obj["type"].toString() : "Custom";
         }
 
         QString DisplayCoreType() override {
-            return core == "internal" || core == "internal-full" ? software_core_name : core;
+            return external ? core : software_core_name;
         }
 
         QString DisplayAddress() override {
-            if (core == "internal") {
-                auto obj = QString2QJsonObject(config_simple);
+            if (external) return AbstractBean::DisplayAddress();
+            auto obj = QString2QJsonObject(config_simple);
+            if (obj.contains("server") && obj.contains("server_port")) {
                 return MakeHostPort(obj["server"].toString(), obj["server_port"].toInt());
-            } else if (core == "internal-full") {
+            } else {
                 return {};
             }
-            return AbstractBean::DisplayAddress();
         }
 
         ExternalBuildResult BuildExternal(int mapping_port, int socks_port) override;

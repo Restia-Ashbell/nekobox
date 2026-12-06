@@ -11,9 +11,8 @@ EditWireGuard::~EditWireGuard() {
     delete ui;
 }
 
-void EditWireGuard::onStart(std::shared_ptr<NekoGui::ProxyEntity> _ent) {
-    this->ent = _ent;
-    auto bean = this->ent->Bean<NekoGui_fmt::WireGuardBean>();
+void EditWireGuard::onStart(const std::shared_ptr<NekoGui::ProxyEntity> &_ent) {
+    bean = _ent->Bean<NekoGui_fmt::WireGuardBean>();
 
     ui->private_key->setText(bean->privateKey);
     ui->public_key->setText(bean->publicKey);
@@ -25,8 +24,6 @@ void EditWireGuard::onStart(std::shared_ptr<NekoGui::ProxyEntity> _ent) {
 }
 
 bool EditWireGuard::onEnd() {
-    auto bean = this->ent->Bean<NekoGui_fmt::WireGuardBean>();
-
     bean->privateKey = ui->private_key->text();
     bean->publicKey = ui->public_key->text();
     bean->preSharedKey = ui->preshared_key->text();

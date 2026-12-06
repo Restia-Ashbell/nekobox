@@ -136,15 +136,8 @@ namespace NekoGui_sub {
         auto ent = NekoGui::ProfileManager::NewProxyEntity("custom");
         auto bean = ent->Bean<NekoGui_fmt::CustomBean>();
         auto obj = QString2QJsonObject(str);
-        if (obj.contains("outbounds")) {
-            bean->core = "internal-full";
-            bean->config_simple = str;
-        } else if (obj.contains("server")) {
-            bean->core = "internal";
-            bean->config_simple = str;
-        } else {
-            return {};
-        }
+        if (!obj.contains("outbounds") && !obj.contains("type")) return {};
+        bean->config_simple = str;
         return {ent};
     }
 

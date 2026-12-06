@@ -83,12 +83,15 @@ namespace NekoGui {
         status->forExport = forExport;
 
         auto customBean = ent->Bean<NekoGui_fmt::CustomBean>();
-        if (customBean != nullptr && customBean->core == "internal-full") {
-            result->coreConfig = QString2QJsonObject(customBean->config_simple);
-        } else {
-            BuildConfigSingBox(status);
+        if (customBean != nullptr && !customBean->external) {
+            const auto obj = QString2QJsonObject(customBean->config_simple);
+            if (!obj.contains("type")) {
+                result->coreConfig = obj;
+                return result;
+            }
         }
 
+        BuildConfigSingBox(status);
         return result;
     }
 

@@ -3,6 +3,10 @@
 #include <QWidget>
 #include "ui/edit/ProfileEditor.hpp"
 
+namespace NekoGui_fmt {
+    class WireGuardBean;
+}
+
 QT_BEGIN_NAMESPACE
 namespace Ui {
     class EditWireGuard;
@@ -17,11 +21,11 @@ public:
 
     ~EditWireGuard() override;
 
-    void onStart(std::shared_ptr<NekoGui::ProxyEntity> _ent) override;
+    void onStart(const std::shared_ptr<NekoGui::ProxyEntity> &_ent) override;
 
     bool onEnd() override;
 
 private:
     Ui::EditWireGuard *ui;
-    std::shared_ptr<NekoGui::ProxyEntity> ent;
+    NekoGui_fmt::WireGuardBean *bean = nullptr;
 };

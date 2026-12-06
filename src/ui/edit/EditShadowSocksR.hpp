@@ -3,6 +3,10 @@
 #include <QWidget>
 #include "ui/edit/ProfileEditor.hpp"
 
+namespace NekoGui_fmt {
+    class ShadowSocksRBean;
+}
+
 QT_BEGIN_NAMESPACE
 namespace Ui {
     class EditShadowSocksR;
@@ -17,11 +21,11 @@ public:
 
     ~EditShadowSocksR() override;
 
-    void onStart(std::shared_ptr<NekoGui::ProxyEntity> _ent) override;
+    void onStart(const std::shared_ptr<NekoGui::ProxyEntity> &_ent) override;
 
     bool onEnd() override;
 
 private:
     Ui::EditShadowSocksR *ui;
-    std::shared_ptr<NekoGui::ProxyEntity> ent;
+    NekoGui_fmt::ShadowSocksRBean *bean = nullptr;
 };

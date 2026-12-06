@@ -11,9 +11,8 @@ EditSSH::~EditSSH() {
     delete ui;
 }
 
-void EditSSH::onStart(std::shared_ptr<NekoGui::ProxyEntity> _ent) {
-    this->ent = _ent;
-    auto bean = this->ent->Bean<NekoGui_fmt::SSHBean>();
+void EditSSH::onStart(const std::shared_ptr<NekoGui::ProxyEntity> &_ent) {
+    bean = _ent->Bean<NekoGui_fmt::SSHBean>();
 
     ui->user->setText(bean->user);
     ui->password->setText(bean->password);
@@ -26,8 +25,6 @@ void EditSSH::onStart(std::shared_ptr<NekoGui::ProxyEntity> _ent) {
 }
 
 bool EditSSH::onEnd() {
-    auto bean = this->ent->Bean<NekoGui_fmt::SSHBean>();
-
     bean->user = ui->user->text();
     bean->password = ui->password->text();
     bean->privateKey = ui->private_key->text();

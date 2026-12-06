@@ -40,7 +40,7 @@ private:
         QString ech;
     } CACHE;
 
-    void applyType(QString type);
+    void applyType(const QString &type);
 
     void adjustToContent();
 
